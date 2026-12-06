@@ -674,8 +674,54 @@ func keyToName(code glfw.Key, scancode int) fyne.KeyName {
 		return ret
 	}
 
-	keyName := safeGetKeyName(code, scancode)
-	return keyCodeToKeyName(keyName)
+	return layoutOrPlaceName(code, safeGetKeyName(code, scancode))
+}
+
+// layoutOrPlaceName names a letter or punctuation key by what the keyboard
+// layout types with it (name, as GLFW gives it: AZERTY's A is A), or, when
+// Fyne has no name for that (a layout that isn't Latin: Arabic's W types
+// ص, Russian's ц), by the key's place on a US keyboard, which GLFW's key
+// codes are named after. Unnamed, the key reached an app as KeyUnknown:
+// its one-key shortcuts did nothing until the layout was switched back
+// (Ctrl shortcuts were found by place already: keyASCII).
+func layoutOrPlaceName(code glfw.Key, name string) fyne.KeyName {
+	if n := keyCodeToKeyName(name); n != fyne.KeyUnknown {
+		return n
+	}
+	return placeName(code)
+}
+
+// placeName is the name of the key at code's place on a US keyboard
+// (KeyUnknown for a key that isn't a letter or punctuation).
+func placeName(code glfw.Key) fyne.KeyName {
+	if code >= glfw.KeyA && code <= glfw.KeyZ {
+		return fyne.KeyName(rune(code))
+	}
+	switch code {
+	case glfw.KeyLeftBracket:
+		return fyne.KeyLeftBracket
+	case glfw.KeyRightBracket:
+		return fyne.KeyRightBracket
+	case glfw.KeyBackslash:
+		return fyne.KeyBackslash
+	case glfw.KeySemicolon:
+		return fyne.KeySemicolon
+	case glfw.KeyApostrophe:
+		return fyne.KeyApostrophe
+	case glfw.KeyComma:
+		return fyne.KeyComma
+	case glfw.KeyPeriod:
+		return fyne.KeyPeriod
+	case glfw.KeySlash:
+		return fyne.KeySlash
+	case glfw.KeyMinus:
+		return fyne.KeyMinus
+	case glfw.KeyEqual:
+		return fyne.KeyEqual
+	case glfw.KeyGraveAccent:
+		return fyne.KeyBackTick
+	}
+	return fyne.KeyUnknown
 }
 
 func safeGetKeyName(key glfw.Key, scancode int) string {
