@@ -522,6 +522,7 @@ func (w *window) processMouseClicked(button desktop.MouseButton, action action, 
 		AbsolutePosition: mousePos,
 	}
 
+	focusAsks := w.canvas.FocusAsks()
 	coMouse := co
 	if wid, ok := co.(desktop.Mouseable); ok {
 		mev := &desktop.MouseEvent{
@@ -544,8 +545,16 @@ func (w *window) processMouseClicked(button desktop.MouseButton, action action, 
 		dragged.MouseUp(mev)
 	}
 
+	// A press on what doesn't take the keys takes them from what has them,
+	// but not from what a handler of the press gave them to (a press that
+	// opens a field for typing), and a release takes nothing: a selection
+	// dragged out of a text field and let go beside it leaves the field
+	// with the keys, as in any other program.
 	focused := w.canvas.Focused()
-	if wid, ok := co.(fyne.Focusable); !ok || wid != focused {
+	if action != press || w.canvas.FocusAsks() != focusAsks {
+		focused = nil
+	}
+	if wid, ok := co.(fyne.Focusable); focused != nil && (!ok || wid != focused) {
 		ignore := false
 		if focusedObj, ok := focused.(fyne.CanvasObject); ok {
 			found, _, _ := w.findObjectAtPositionMatching(w.canvas, mousePos, func(object fyne.CanvasObject) bool {

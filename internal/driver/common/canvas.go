@@ -49,6 +49,8 @@ type Canvas struct {
 	refreshQueue deduplicatedObjectQueue
 	dirty        bool
 
+	focusAsks uint64 // calls of Focus (FocusAsks)
+
 	mWindowHeadTree, contentTree, menuTree *renderCacheTree
 }
 
@@ -149,6 +151,7 @@ func (c *Canvas) EnsureMinSize() bool {
 
 // Focus makes the provided item focused.
 func (c *Canvas) Focus(obj fyne.Focusable) {
+	c.focusAsks++
 	focusMgr := c.focusManager()
 	if focusMgr != nil && focusMgr.Focus(obj) { // fast path – probably >99.9% of all cases
 		if c.OnFocus != nil {
@@ -172,6 +175,14 @@ func (c *Canvas) Focus(obj fyne.Focusable) {
 	}
 
 	fyne.LogError("Failed to focus object which is not part of the canvas’ content, menu or overlays.", nil)
+}
+
+// FocusAsks counts the calls of Focus: a driver comparing it before and
+// after an event's handlers knows whether one of them gave the focus (a
+// press that opens a field and gives it the keys), which the event must
+// then leave where it was given.
+func (c *Canvas) FocusAsks() uint64 {
+	return c.focusAsks
 }
 
 // Focused returns the current focused object.

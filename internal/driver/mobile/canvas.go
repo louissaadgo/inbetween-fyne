@@ -234,6 +234,7 @@ func (c *canvas) tapDown(pos fyne.Position, tapID int) {
 		return false
 	})
 
+	focusAsks := c.FocusAsks()
 	if wid, ok := co.(mobile.Touchable); ok {
 		touchEv := &mobile.TouchEvent{}
 		touchEv.ID = tapID
@@ -243,7 +244,9 @@ func (c *canvas) tapDown(pos fyne.Position, tapID int) {
 		c.touched[tapID] = wid
 	}
 
-	if layer != 1 { // 0 - overlay, 1 - window head / menu, 2 - content
+	// (not when the touch's handler gave the keys: a touch that opens a
+	// field for typing)
+	if layer != 1 && c.FocusAsks() == focusAsks { // 0 - overlay, 1 - window head / menu, 2 - content
 		if wid, ok := co.(fyne.Focusable); !ok || wid != c.Focused() {
 			c.Unfocus()
 		}
