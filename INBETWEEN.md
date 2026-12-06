@@ -28,8 +28,10 @@ with one commit per change on top. Every Inbetween build uses this fork
 | Pop-up gone | An overlay taken away tells what had the keys in it that it lost them (the stack already as it now is), and `widget.PopUp.OnHidden` says when a pop-up goes, a tap beside it included. A field in a closed pop-up went on thinking it had the keys (an inline rename ended only at the next press), and Inbetween looked at a pop-up's visibility every 80 ms to know it was gone. |
 | Layout at the window's size | A window the system doesn't give the size Fyne asks for (a window manager keeping it maximized or tiled, Windows cutting it to its screen; content bigger swapped in, a resize, a new scale) is laid out at the size it has, and a new scale the system tells of (Windows) is taken at once. Fyne laid it out at the size it asked for, drawn from the window's bottom left with the pointer read by it: clicks landed on what was drawn above or below (Inbetween checked each window's layout against its size five times a second). |
 
-The touch IDs, UIScene and painter fixes are bugs any Fyne app on iOS hits:
-worth offering to Fyne as pull requests, after which they drop out of here.
+The touch IDs, UIScene and painter fixes are bugs any Fyne app on iOS hits,
+and keys by place, focus at a press, pop-up gone and layout at the window's
+size any Fyne app anywhere: worth offering to Fyne as pull requests, after
+which they drop out of here.
 
 ## Moving to a new Fyne
 
