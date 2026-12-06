@@ -5,7 +5,6 @@ package glfw
 import (
 	"image/color"
 	"testing"
-	"time"
 
 	"github.com/go-gl/glfw/v3.4/glfw"
 	"github.com/stretchr/testify/assert"
@@ -27,8 +26,7 @@ func TestWindow_LayoutTakesTheSizeTheSystemGives(t *testing.T) {
 	small.SetMinSize(fyne.NewSize(100, 100))
 	w.SetContent(small)
 	w.Resize(fyne.NewSize(200, 150))
-	w.Show()
-	time.Sleep(300 * time.Millisecond)
+	runOnMain(w.window.Show)
 
 	var given [2]int
 	runOnMain(func() { given[0], given[1] = w.viewport.GetSize() })
@@ -59,4 +57,34 @@ func TestWindow_LayoutTakesTheSizeTheSystemGives(t *testing.T) {
 		assert.InDelta(t, before*2, w.window.canvas.Scale(), 0.11, "the system telling of a new scale: the UI takes it")
 	})
 	assert.Equal(t, given, laidOut(), "the scale changed, the window's size not")
+}
+
+// A window the system made another size than asked, untold (Windows cuts
+// a window bigger than its screen down as it is made, before Fyne hears of
+// resizes), is laid out at that size as it shows, and as it shows again.
+func TestWindow_ShownAtTheSizeTheSystemMadeIt(t *testing.T) {
+	var w *safeWindow
+	runOnMain(func() { w = &safeWindow{window: d.CreateWindow("Test").(*window)} }) // (made as it first shows)
+	r := canvas.NewRectangle(color.White)
+	r.SetMinSize(fyne.NewSize(50, 50))
+	w.SetContent(r) // (the window made at its content's size)
+
+	cut := [2]int{240, 160}
+	was := windowSize
+	windowSize = func(*glfw.Window) (int, int) { return cut[0], cut[1] }
+	t.Cleanup(func() { windowSize = was })
+	shown := func() (px [2]int) { // (the layout as Show leaves it, before a frame)
+		runOnMain(func() {
+			w.window.Show()
+			c := w.window.canvas
+			px = [2]int{scale.ToScreenCoordinate(c, c.Size().Width), scale.ToScreenCoordinate(c, c.Size().Height)}
+		})
+		return px
+	}
+
+	assert.Equal(t, cut, shown(), "shown")
+
+	runOnMain(w.window.Hide)
+	cut = [2]int{200, 120}
+	assert.Equal(t, cut, shown(), "shown again")
 }

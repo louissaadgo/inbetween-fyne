@@ -238,6 +238,10 @@ func (w *window) Show() {
 				w.doSetFullScreen(true)
 			}
 		}
+		// (made another size than asked, untold: Windows cuts a window
+		// bigger than its screen down as it is made, before its resizes
+		// are told)
+		w.layoutAtGivenSize(w.screenSize(w.canvas.Size()))
 
 		// show top canvas element
 		if content := w.canvas.Content(); content != nil {
@@ -1120,6 +1124,7 @@ func (w *window) doShowAgain() {
 			w.doSetFullScreen(true)
 		}
 	}
+	w.layoutAtGivenSize(w.screenSize(w.canvas.Size())) // (resized untold while hidden)
 
 	w.RunWithContext(func() {
 		w.driver.repaintWindow(w)
