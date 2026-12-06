@@ -1,6 +1,7 @@
 package internal_test
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -89,4 +90,35 @@ func TestOverlayStack(t *testing.T) {
 	assert.Nil(t, s.Top())
 	assert.Nil(t, s.TopFocusManager())
 	assert.Empty(t, s.ListFocusManagers())
+}
+
+// What has the keys in an overlay removed loses them, the top one's first,
+// with the stack already as it now is (a FocusLost that looks finds it
+// gone); overlays left keep theirs.
+func TestOverlayStack_RemovedOverlaysLoseTheKeys(t *testing.T) {
+	s := &internal.OverlayStack{Canvas: test.NewCanvas()}
+	var lost []string
+	e1, e2, e3 := &lostEntry{name: "1", lost: &lost}, &lostEntry{name: "2", lost: &lost}, &lostEntry{name: "3", lost: &lost}
+	for _, e := range []*lostEntry{e1, e2, e3} {
+		e.ExtendBaseWidget(e)
+		e.stack = s
+		s.Add(e)
+		s.TopFocusManager().Focus(e)
+	}
+
+	s.Remove(e2)
+	assert.Equal(t, []string{"3 (1 overlay left)", "2 (1 overlay left)"}, lost)
+	assert.Equal(t, fyne.Focusable(e1), s.TopFocusManager().Focused(), "the overlay left keeps its focus")
+}
+
+type lostEntry struct {
+	widget.Entry
+	name  string
+	lost  *[]string
+	stack *internal.OverlayStack
+}
+
+func (e *lostEntry) FocusLost() {
+	*e.lost = append(*e.lost, fmt.Sprintf("%s (%d overlay left)", e.name, len(e.stack.List())))
+	e.Entry.FocusLost()
 }

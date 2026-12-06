@@ -20,12 +20,19 @@ type PopUp struct {
 	Content fyne.CanvasObject
 	Canvas  fyne.Canvas
 
+	// OnHidden, when set, is called each time the pop-up, shown, is hidden:
+	// by the app, or a tap beside a pop-up that isn't modal.
+	//
+	// Since: 2.8.2-inbetween.7 (Inbetween's fork of Fyne)
+	OnHidden func()
+
 	overlay       *widget.OverlayContainer
 	modal, manual bool
 }
 
 // Hide this widget, if it was previously visible
 func (p *PopUp) Hide() {
+	shown := p.overlay != nil
 	if p.overlay != nil {
 		p.Canvas.Overlays().Remove(p.overlay)
 		p.overlay = nil
@@ -33,6 +40,9 @@ func (p *PopUp) Hide() {
 
 	p.BaseWidget.Hide()
 	p.Move(fyne.Position{}) // reset so that Show or ShowAtPosition next time is respected
+	if shown && p.OnHidden != nil {
+		p.OnHidden()
+	}
 }
 
 // Refresh the background for a modal popup and the content of this popup.

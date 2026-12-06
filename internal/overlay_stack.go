@@ -1,6 +1,8 @@
 package internal
 
 import (
+	"slices"
+
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/internal/app"
 )
@@ -62,11 +64,22 @@ func (s *OverlayStack) Remove(overlay fyne.CanvasObject) {
 	if overlayIdx == -1 {
 		return
 	}
+	removed := slices.Clone(s.focusManagers[overlayIdx:])
 	// set removed elements in backing array to nil to release memory references
 	clear(s.overlays[overlayIdx:])
 	clear(s.focusManagers[overlayIdx:])
 	s.overlays = s.overlays[:overlayIdx]
 	s.focusManagers = s.focusManagers[:overlayIdx]
+
+	// What had the keys in an overlay taken away is told it lost them (the
+	// top one's first), once the stack is as it now is: unheard, a text
+	// field in a pop-up closed by a tap beside it never knew its typing
+	// was over.
+	for i := len(removed) - 1; i >= 0; i-- {
+		if mgr := removed[i]; mgr != nil {
+			mgr.Focus(nil)
+		}
+	}
 }
 
 // Top returns the top-most overlay of the stack.

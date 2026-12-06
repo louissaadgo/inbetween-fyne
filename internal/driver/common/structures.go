@@ -1,6 +1,8 @@
 package common
 
 import (
+	"slices"
+
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/internal"
 	"fyne.io/fyne/v2/internal/async"
@@ -84,9 +86,11 @@ func (o *overlayStack) Remove(overlay fyne.CanvasObject) {
 		return
 	}
 
+	// (the caches first: the stack's Remove tells what loses the keys,
+	// which may add an overlay of its own)
+	if i := slices.Index(o.List(), overlay); i >= 0 {
+		clear(o.renderCaches[i:])
+		o.renderCaches = o.renderCaches[:i]
+	}
 	o.OverlayStack.Remove(overlay)
-	overlayCount := len(o.List())
-
-	clear(o.renderCaches[overlayCount:])
-	o.renderCaches = o.renderCaches[:overlayCount]
 }

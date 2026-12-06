@@ -309,9 +309,11 @@ func TestGlCanvas_FocusHandlingWhenAddingAndRemovingOverlays(t *testing.T) {
 	assert.True(t, o2e1.focused)
 
 	overs.Remove(overlay2)
-	ctxt = "removing overlay restores focus handler from previous overlay but does not remove focus from removed overlay"
+	// (Inbetween's fork: what had the keys in the overlay removed is told it
+	// lost them; it went on thinking it had them)
+	ctxt = "removing overlay restores focus handler from previous overlay and removes focus from removed overlay"
 	assert.Equal(t, o1e1, c.Focused(), ctxt)
-	assert.True(t, o2e1.focused, ctxt)
+	assert.False(t, o2e1.focused, ctxt)
 	assert.False(t, o2e2.focused, ctxt)
 	assert.True(t, o1e1.focused, ctxt)
 
@@ -321,10 +323,10 @@ func TestGlCanvas_FocusHandlingWhenAddingAndRemovingOverlays(t *testing.T) {
 	assert.True(t, o1e2.focused)
 
 	overs.Remove(overlay1)
-	ctxt = "removing last overlay restores focus handler from content but does not remove focus from removed overlay"
+	ctxt = "removing last overlay restores focus handler from content and removes focus from removed overlay"
 	assert.Equal(t, ce2, c.Focused(), ctxt)
 	assert.False(t, o1e1.focused, ctxt)
-	assert.True(t, o1e2.focused, ctxt)
+	assert.False(t, o1e2.focused, ctxt)
 	assert.True(t, ce2.focused, ctxt)
 }
 
