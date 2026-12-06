@@ -394,6 +394,10 @@ func (w *window) detectScale() float32 {
 	return getMonitorScale(monitor)
 }
 
+// windowSize is the window's size on the screen (tests stand in for a
+// window manager refusing a size).
+var windowSize = func(v *glfw.Window) (int, int) { return v.GetSize() }
+
 func (w *window) moved(_ *glfw.Window, x, y int) {
 	w.processMoved(x, y)
 }
@@ -404,6 +408,13 @@ func (w *window) resized(_ *glfw.Window, width, height int) {
 
 func (w *window) scaled(_ *glfw.Window, x float32, y float32) {
 	if !build.IsWayland { // other platforms handle this using older APIs
+		// ...looked at as the window moves onto another screen, which can
+		// come before the system has given it that screen's scale (Windows:
+		// moved back, the window kept the other screen's). The scale is
+		// the window's as the system tells of it.
+		if w.canvas.scale != w.calculatedScale() {
+			w.canvas.reloadScale()
+		}
 		return
 	}
 
@@ -843,6 +854,7 @@ func (w *window) RescaleContext() {
 	size := internal.MaxSizes(w.canvas.size, w.canvas.MinSize())
 	newWidth, newHeight := w.screenSize(size)
 	w.viewport.SetSize(newWidth, newHeight)
+	w.layoutAtGivenSize(newWidth, newHeight) // (the scale changed, the size maybe not)
 
 	// Ensure textures re-rasterize at the new scale
 	w.RunWithContext(func() {

@@ -185,6 +185,7 @@ func (d *gLDriver) runGL() {
 
 					if shouldExpand && runtime.GOOS != "js" {
 						view.SetSize(w.shouldWidth, w.shouldHeight)
+						w.layoutAtGivenSize(w.shouldWidth, w.shouldHeight)
 					}
 				}
 			}

@@ -159,6 +159,9 @@ func (w *window) detectScale() float32 {
 	return scaleForDpi(int(96))
 }
 
+// windowSize is the window's size on the screen.
+var windowSize = func(v *glfw.Window) (int, int) { return v.GetSize() }
+
 func (w *window) moved(_ *glfw.Window, x, y int) {
 	runOnMain(func() {
 		w.processMoved(x, y)

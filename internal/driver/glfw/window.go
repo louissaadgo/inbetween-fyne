@@ -101,9 +101,42 @@ func (w *window) Resize(size fyne.Size) {
 		w.requestedWidth, w.requestedHeight = width, height
 		if runtime.GOOS != "js" {
 			w.view().SetSize(width, height)
-			w.processResized(width, height)
+			w.processResized(w.givenSize(width, height))
 		}
 	})
+}
+
+// givenSize is the window's size on the screen as the system has it, once
+// askedW×askedH was asked for (SetSize): what its layout must take.
+// A system may give another (a window manager keeping a window maximized
+// or tiled, Windows cutting a window bigger than its screen down) or none
+// (the size unchanged: no resize is told), and Fyne drew the layout it
+// asked for from the window's bottom left and read the pointer by it: a
+// click landed on what was drawn above or below it.
+func (w *window) givenSize(askedW, askedH int) (int, int) {
+	if v := w.view(); v != nil {
+		if gw, gh := windowSize(v); gw > 0 && gh > 0 {
+			return gw, gh
+		}
+	}
+	return askedW, askedH
+}
+
+// layoutAtGivenSize lays the canvas out at the size the system gave the
+// window when it gave another than askedW×askedH. (A size it gives later
+// is told as a resize, as ever.)
+func (w *window) layoutAtGivenSize(askedW, askedH int) {
+	gw, gh := w.givenSize(askedW, askedH)
+	if gw == askedW && gh == askedH {
+		return
+	}
+	cs := w.computeCanvasSize(gw, gh)
+	if !w.fullScreen {
+		w.width = scale.ToScreenCoordinate(w.canvas, cs.Width)
+		w.height = scale.ToScreenCoordinate(w.canvas, cs.Height)
+	}
+	w.canvas.Resize(cs)
+	w.canvas.SetDirty()
 }
 
 func (w *window) FixedSize() bool {
