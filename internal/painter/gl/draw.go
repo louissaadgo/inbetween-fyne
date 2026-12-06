@@ -515,16 +515,20 @@ func (p *painter) bindShaderTextures(state *shaderState, shader *canvas.Shader) 
 		state.textures = make(map[string]*shaderTexture, len(shader.Textures))
 	}
 
-	// Upload any new or replaced images first; uploading binds to texture unit 0,
+	// Upload any new or replaced images first, and the parts changed of
+	// those uploaded (Shader.TextureChanged); uploading binds to texture unit 0,
 	// so it must happen before we assign the per-unit bindings below.
 	names := make([]string, 0, len(shader.Textures))
 	for name, img := range shader.Textures {
 		names = append(names, name)
+		parts := shader.TakeChanged(name) // (a new image: all of it, the parts with it)
 		if cached := state.textures[name]; cached == nil || cached.src != img {
 			if cached != nil {
 				p.ctx.DeleteTexture(cached.tex)
 			}
 			state.textures[name] = &shaderTexture{tex: p.imgToTexture(img, canvas.ImageScaleSmooth), src: img}
+		} else if len(parts) > 0 && !img.Bounds().Empty() {
+			p.updateTextureParts(cached.tex, img, parts)
 		}
 	}
 	sort.Strings(names)

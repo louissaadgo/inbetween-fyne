@@ -338,6 +338,23 @@ func (c *esContext) TexImage2D(target uint32, level, width, height int, colorFor
 	)
 }
 
+func (c *esContext) TexSubImage2D(target uint32, level, x, y, width, height int, colorFormat, typ uint32, data []uint8) {
+	if len(data) == 0 {
+		return
+	}
+	gl.TexSubImage2D(
+		target,
+		int32(level),
+		int32(x),
+		int32(y),
+		int32(width),
+		int32(height),
+		colorFormat,
+		typ,
+		gl.Ptr(data),
+	)
+}
+
 func (c *esContext) TexParameteri(target, param uint32, value int32) {
 	gl.TexParameteri(target, param, value)
 }

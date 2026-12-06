@@ -27,11 +27,12 @@ with one commit per change on top. Every Inbetween build uses this fork
 | Focus at a press | A press takes the keys from what has them only when none of its handlers gave them (`FocusAsks` counts the calls of `Focus`), and a release takes nothing. A press that opened a field and gave it the keys had them taken back at once (Inbetween gave them again after the event), and a selection dragged out of a text field and let go beside it ended the editing. The tablets' touches the same. |
 | Pop-up gone | An overlay taken away tells what had the keys in it that it lost them (the stack already as it now is), and `widget.PopUp.OnHidden` says when a pop-up goes, a tap beside it included. A field in a closed pop-up went on thinking it had the keys (an inline rename ended only at the next press), and Inbetween looked at a pop-up's visibility every 80 ms to know it was gone. |
 | Layout at the window's size | A window the system doesn't give the size Fyne asks for (a window manager keeping it maximized or tiled, Windows cutting it to its screen, as it is made too; content bigger swapped in, a resize, a new scale, the window shown) is laid out at the size it has, and a new scale the system tells of (Windows) is taken at once. Fyne laid it out at the size it asked for, drawn from the window's bottom left with the pointer read by it: clicks landed on what was drawn above or below (Inbetween checked each window's layout against its size five times a second). |
+| Texture parts | `Shader.TextureChanged(name, parts...)`: an image written again in place hands the GPU only the parts told (`glTexSubImage2D`, the rest of the texture as it was), at the shader's next paint (the parts of one not drawn wait for it). Fyne makes a shader's texture again only from an image it hasn't had, all of it: Inbetween handed each of its canvas tiles over as a new image whenever a few of its pixels changed, a tile's megabyte for a brush's dab, every tile in view for a frame flipped. An image put in place of another goes whole, as ever. On every GL: desktop, ES, gomobile (`glfnTexSubImage2D`), WebGL. |
 
 The touch IDs, UIScene and painter fixes are bugs any Fyne app on iOS hits,
-and keys by place, focus at a press, pop-up gone and layout at the window's
-size any Fyne app anywhere: worth offering to Fyne as pull requests, after
-which they drop out of here.
+and keys by place, focus at a press, pop-up gone, layout at the window's
+size and texture parts any Fyne app anywhere: worth offering to Fyne as
+pull requests, after which they drop out of here.
 
 ## Moving to a new Fyne
 

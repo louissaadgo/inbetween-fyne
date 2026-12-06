@@ -194,6 +194,18 @@ uintptr_t processFn(struct fnargs* args, char* parg) {
 	case glfnCopyTexSubImage2D:
 		glCopyTexSubImage2D((GLenum)args->a0, (GLint)args->a1, (GLint)args->a2, (GLint)args->a3, (GLint)args->a4, (GLint)args->a5, (GLsizei)args->a6, (GLsizei)args->a7);
 		break;
+	case glfnTexSubImage2D:
+		glTexSubImage2D(
+			(GLenum)args->a0,
+			(GLint)args->a1,
+			(GLint)args->a2,
+			(GLint)args->a3,
+			(GLsizei)args->a4,
+			(GLsizei)args->a5,
+			(GLenum)args->a6,
+			(GLenum)args->a7,
+			(const GLvoid*)parg);
+		break;
 	}
 	return ret;
 }

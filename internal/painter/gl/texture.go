@@ -250,6 +250,45 @@ func (p *painter) freeClippedTextTexture(text *canvas.Text) {
 	delete(p.clippedTextTextures, text)
 }
 
+// updateTextureParts hands the GPU parts of img (its coordinates) for
+// texture tex, made from img before and since changed there in place: each
+// part's pixels as imgToTexture takes them, the rest of the texture as it
+// was. (OpenGL ES 2 reads a part's rows one after another: a part narrower
+// than the image is copied out row by row first.)
+func (p *painter) updateTextureParts(tex Texture, img image.Image, parts []image.Rectangle) {
+	p.ctx.ActiveTexture(texture0)
+	p.ctx.BindTexture(texture2D, tex)
+	b := img.Bounds()
+	rgba, _ := img.(*image.RGBA)
+	var buf []uint8
+	for _, r := range parts {
+		r = r.Intersect(b)
+		if r.Empty() {
+			continue
+		}
+		w, h := r.Dx(), r.Dy()
+		var data []uint8
+		switch {
+		case rgba != nil && w == b.Dx() && rgba.Stride == w*4: // (whole rows: as they lie)
+			data = rgba.Pix[rgba.PixOffset(r.Min.X, r.Min.Y):][:w*h*4]
+		case rgba != nil:
+			if cap(buf) < w*h*4 {
+				buf = make([]uint8, w*h*4)
+			}
+			data = buf[:w*h*4]
+			for y := 0; y < h; y++ {
+				copy(data[y*w*4:(y+1)*w*4], rgba.Pix[rgba.PixOffset(r.Min.X, r.Min.Y+y):][:w*4])
+			}
+		default: // (as imgToTexture makes it: drawn into an RGBA image)
+			part := image.NewRGBA(image.Rect(0, 0, w, h))
+			draw.Draw(part, part.Rect, img, r.Min, draw.Over)
+			data = part.Pix
+		}
+		p.ctx.TexSubImage2D(texture2D, 0, r.Min.X-b.Min.X, r.Min.Y-b.Min.Y, w, h, colorFormatRGBA, unsignedByte, data)
+		p.logError()
+	}
+}
+
 func (p *painter) newTexture(textureFilter canvas.ImageScale) Texture {
 	if int(textureFilter) >= len(textureFilterToGL) {
 		fyne.LogError(fmt.Sprintf("Invalid canvas.ImageScale value (%d), using canvas.ImageScaleSmooth as default value", textureFilter), nil)

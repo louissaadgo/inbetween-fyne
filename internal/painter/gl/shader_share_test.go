@@ -26,6 +26,11 @@ type fakeGL struct {
 	bound             map[uint32]Texture // texture unit: the texture bound to it
 	unit              uint32
 	draws             []fakeDraw
+	// the textures' pixels, as OpenGL keeps them (TexImage2D, TexSubImage2D)
+	texPix              map[Texture][]uint8
+	texW, texH          map[Texture]int
+	texImages, texSubs  int
+	subBytes, fullBytes int
 }
 
 // fakeDraw is what a draw saw: the program, its uniforms then, and the
@@ -38,7 +43,8 @@ type fakeDraw struct {
 
 func newFakeGL() *fakeGL {
 	return &fakeGL{sources: map[Shader]string{}, locs: map[Program]map[string]Uniform{}, names: map[Uniform]string{},
-		values: map[Program]map[string]float32{}, bound: map[uint32]Texture{}}
+		values: map[Program]map[string]float32{}, bound: map[uint32]Texture{},
+		texPix: map[Texture][]uint8{}, texW: map[Texture]int{}, texH: map[Texture]int{}}
 }
 
 func (f *fakeGL) CreateShader(uint32) Shader           { f.shaders++; return Shader(f.shaders) }
@@ -71,7 +77,24 @@ func (f *fakeGL) GetAttribLocation(Program, string) Attribute {
 func (f *fakeGL) Uniform4f(Uniform, float32, float32, float32, float32) {}
 func (f *fakeGL) VertexAttribPointerWithOffset(Attribute, int, uint32, bool, int, int) {
 }
-func (f *fakeGL) TexImage2D(uint32, int, int, int, uint32, uint32, []uint8) {}
+func (f *fakeGL) TexImage2D(_ uint32, _, w, h int, _, _ uint32, data []uint8) {
+	t := f.bound[f.unit]
+	px := make([]uint8, w*h*4)
+	copy(px, data)
+	f.texPix[t], f.texW[t], f.texH[t] = px, w, h
+	f.texImages++
+	f.fullBytes += len(data)
+}
+
+func (f *fakeGL) TexSubImage2D(_ uint32, _, x, y, w, h int, _, _ uint32, data []uint8) {
+	t := f.bound[f.unit]
+	tw := f.texW[t]
+	for row := 0; row < h; row++ {
+		copy(f.texPix[t][((y+row)*tw+x)*4:][:w*4], data[row*w*4:][:w*4])
+	}
+	f.texSubs++
+	f.subBytes += len(data)
+}
 
 func (f *fakeGL) GetShaderi(s Shader, _ uint32) int {
 	if strings.Contains(f.sources[s], "BAD") {

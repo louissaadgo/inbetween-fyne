@@ -436,6 +436,24 @@ func (ctx *context) CopyTexSubImage2D(target Enum, level, xoffset, yoffset, x, y
 	})
 }
 
+func (ctx *context) TexSubImage2D(target Enum, level int, x, y, width, height int, format Enum, ty Enum, data []byte) {
+	ctx.enqueue(call{
+		args: fnargs{
+			fn: glfnTexSubImage2D,
+			a0: target.c(),
+			a1: uintptr(level),
+			a2: uintptr(x),
+			a3: uintptr(y),
+			a4: uintptr(width),
+			a5: uintptr(height),
+			a6: format.c(),
+			a7: ty.c(),
+		},
+		parg:     unsafe.Pointer(&data[0]), //gosec:disable G103
+		blocking: true,
+	})
+}
+
 func (ctx *context) ReadPixels(dst []byte, x, y, width, height int, format, ty Enum) {
 	ctx.enqueue(call{
 		args: fnargs{

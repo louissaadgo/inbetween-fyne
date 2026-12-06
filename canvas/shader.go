@@ -55,6 +55,55 @@ type Shader struct {
 	// supplied by NewShaderAnimation while a shader is animating; setting it
 	// directly lets a static shader pick an arbitrary frame.
 	Uniforms map[string]float32
+
+	changed map[string][]image.Rectangle // (TextureChanged: parts not yet handed over)
+}
+
+// maxChangedParts is how many parts of a texture TextureChanged keeps
+// apart; more, and their bounds are handed over, once.
+const maxChangedParts = 64
+
+// TextureChanged says that parts of the image in Textures[name] changed in
+// place, the image itself the same: the next paint hands the GPU only those
+// parts (the rest of its copy is as it was), not all of it. Fyne makes a
+// texture again only from an image it hasn't had, so an image written again
+// where it was (a picture drawn as tiles, a few of its pixels at a time)
+// needed a new image each time, and all of it went to the GPU again. Parts
+// are in the image's coordinates; the parts of a shader not painted wait
+// for its next paint. An image put in Textures in place of another is
+// handed over whole, as ever. Call it, and paint, on the goroutine that
+// paints.
+//
+// Since: 2.8 (Inbetween)
+func (s *Shader) TextureChanged(name string, parts ...image.Rectangle) {
+	if len(parts) == 0 {
+		return
+	}
+	if s.changed == nil {
+		s.changed = make(map[string][]image.Rectangle)
+	}
+	ps := append(s.changed[name], parts...)
+	if len(ps) > maxChangedParts {
+		u := ps[0]
+		for _, r := range ps[1:] {
+			u = u.Union(r)
+		}
+		ps = append(ps[:0], u)
+	}
+	s.changed[name] = ps
+}
+
+// TakeChanged returns the parts of texture name changed since it was last
+// asked (TextureChanged), and forgets them: a painter's, as it hands the
+// texture to the GPU.
+//
+// Since: 2.8 (Inbetween)
+func (s *Shader) TakeChanged(name string) []image.Rectangle {
+	ps, ok := s.changed[name]
+	if ok {
+		delete(s.changed, name)
+	}
+	return ps
 }
 
 // NewShader returns a new Shader instance using the specified fragment shader
