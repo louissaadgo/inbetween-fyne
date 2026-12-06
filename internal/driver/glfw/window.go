@@ -736,6 +736,11 @@ func (w *window) capturesTab(modifier fyne.KeyModifier) bool {
 func (w *window) processKeyPressed(keyName fyne.KeyName, keyASCII fyne.KeyName, scancode int, action action, keyDesktopModifier fyne.KeyModifier) {
 	keyEvent := &fyne.KeyEvent{Name: keyName, Physical: fyne.HardwareKey{ScanCode: scancode}}
 
+	if watch := w.canvas.onKeyWatch; watch != nil && action != repeat {
+		ev := *keyEvent
+		watch(&ev, action == press)
+	}
+
 	pendingMenuToggle := w.menuTogglePending
 	w.menuTogglePending = desktop.KeyNone
 	pendingMenuDeactivation := w.menuDeactivationPending

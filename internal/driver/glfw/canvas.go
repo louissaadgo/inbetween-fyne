@@ -7,6 +7,7 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/driver/desktop"
 	"fyne.io/fyne/v2/internal"
 	"fyne.io/fyne/v2/internal/app"
 	"fyne.io/fyne/v2/internal/build"
@@ -30,6 +31,7 @@ type glCanvas struct {
 	onTypedKey  func(*fyne.KeyEvent)
 	onKeyDown   func(*fyne.KeyEvent)
 	onKeyUp     func(*fyne.KeyEvent)
+	onKeyWatch  func(*fyne.KeyEvent, bool) // (desktop.KeyWatcher)
 	// shortcut    fyne.ShortcutHandler
 
 	scale, detectedScale, texScale float32
@@ -149,6 +151,13 @@ func (c *glCanvas) SetOnKeyDown(typed func(*fyne.KeyEvent)) {
 
 func (c *glCanvas) SetOnKeyUp(typed func(*fyne.KeyEvent)) {
 	c.onKeyUp = typed
+}
+
+var _ desktop.KeyWatcher = (*glCanvas)(nil)
+
+// SetOnKeyWatch implements desktop.KeyWatcher.
+func (c *glCanvas) SetOnKeyWatch(watch func(*fyne.KeyEvent, bool)) {
+	c.onKeyWatch = watch
 }
 
 func (c *glCanvas) SetOnTypedKey(typed func(*fyne.KeyEvent)) {
