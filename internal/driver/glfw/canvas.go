@@ -32,6 +32,7 @@ type glCanvas struct {
 	onKeyDown   func(*fyne.KeyEvent)
 	onKeyUp     func(*fyne.KeyEvent)
 	onKeyWatch  func(*fyne.KeyEvent, bool) // (desktop.KeyWatcher)
+	tabKept     bool                       // Tab with nothing focused is the canvas's key (desktop.TabStarter)
 	// shortcut    fyne.ShortcutHandler
 
 	scale, detectedScale, texScale float32
@@ -153,11 +154,19 @@ func (c *glCanvas) SetOnKeyUp(typed func(*fyne.KeyEvent)) {
 	c.onKeyUp = typed
 }
 
-var _ desktop.KeyWatcher = (*glCanvas)(nil)
+var (
+	_ desktop.KeyWatcher = (*glCanvas)(nil)
+	_ desktop.TabStarter = (*glCanvas)(nil)
+)
 
 // SetOnKeyWatch implements desktop.KeyWatcher.
 func (c *glCanvas) SetOnKeyWatch(watch func(*fyne.KeyEvent, bool)) {
 	c.onKeyWatch = watch
+}
+
+// SetTabStartsFocus implements desktop.TabStarter.
+func (c *glCanvas) SetTabStartsFocus(starts bool) {
+	c.tabKept = !starts
 }
 
 func (c *glCanvas) SetOnTypedKey(typed func(*fyne.KeyEvent)) {

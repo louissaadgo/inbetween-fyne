@@ -719,8 +719,12 @@ func (w *window) processMouseScrolled(xoff float64, yoff float64) {
 }
 
 func (w *window) capturesTab(modifier fyne.KeyModifier) bool {
-	if ent, ok := w.canvas.Focused().(fyne.Tabbable); ok && ent.AcceptsTab() {
+	focused := w.canvas.Focused()
+	if ent, ok := focused.(fyne.Tabbable); ok && ent.AcceptsTab() {
 		return true
+	}
+	if focused == nil && w.canvas.tabKept {
+		return true // (the canvas's own key: desktop.TabStarter)
 	}
 
 	switch modifier {
