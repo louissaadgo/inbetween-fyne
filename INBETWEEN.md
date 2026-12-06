@@ -2,8 +2,8 @@
 
 This is [Fyne](https://github.com/fyne-io/fyne) with the changes Inbetween's
 iPad app needs. The branch `inbetween` is Fyne's release tag (`v2.8.2` now)
-with one commit per change on top. Inbetween's iPad build uses this fork;
-its desktop builds use Fyne as released.
+with one commit per change on top. Every Inbetween build uses this fork
+(its go.mod replaces Fyne with a tag of it).
 
 ## The changes
 
@@ -32,4 +32,5 @@ worth offering to Fyne as pull requests, after which they drop out of here.
     git tag vX.Y.Z-inbetween.1
     git push origin inbetween vX.Y.Z-inbetween.1
 
-then point Inbetween's iPad build at the new tag and build the iPad app.
+then point Inbetween's go.mod replace at the new tag (`go mod tidy`) and
+build its apps.
