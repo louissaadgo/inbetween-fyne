@@ -697,5 +697,25 @@ func NewGoMobileDriver() fyne.Driver {
 	}
 
 	registerRepository(d)
+	mobile.SimulateTouch = d.simulateTouch
 	return d
+}
+
+// simulateTouch hands the current window a touch as the system would
+// (mobile.SimulateTouch).
+func (d *driver) simulateTouch(id, phase int, pos fyne.Position) {
+	w := d.currentWindow()
+	if w == nil {
+		return
+	}
+	x := float32(scale.ToScreenCoordinate(w.canvas, pos.X))
+	y := float32(scale.ToScreenCoordinate(w.canvas, pos.Y))
+	switch phase {
+	case 0:
+		d.tapDownCanvas(w, x, y, touch.Sequence(id))
+	case 1:
+		d.tapMoveCanvas(w, x, y, touch.Sequence(id))
+	default:
+		d.tapUpCanvas(w, x, y, touch.Sequence(id))
+	}
 }
