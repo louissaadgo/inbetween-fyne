@@ -27,12 +27,15 @@ type canvas struct {
 	lastTapDown    map[int]time.Time
 	lastTapDownPos map[int]fyne.Position
 	lastTapDelta   map[int]fyne.Delta
-	menu           fyne.CanvasObject
-	padded         bool
-	scale          float32
-	size           fyne.Size
-	touched        map[int]mobile.Touchable
-	windowHead     fyne.CanvasObject
+	// the overlay on top as each touch began: one opened while it was down
+	// (a menu a held finger opens) is not tapped by its lift
+	topAtTapDown map[int]fyne.CanvasObject
+	menu         fyne.CanvasObject
+	padded       bool
+	scale        float32
+	size         fyne.Size
+	touched      map[int]mobile.Touchable
+	windowHead   fyne.CanvasObject
 
 	dragOffset     fyne.Position
 	dragStart      fyne.Position
@@ -60,6 +63,7 @@ func newCanvas(dev fyne.Device) fyne.Canvas {
 		lastTapDown:    make(map[int]time.Time),
 		lastTapDownPos: make(map[int]fyne.Position),
 		lastTapDelta:   make(map[int]fyne.Delta),
+		topAtTapDown:   make(map[int]fyne.CanvasObject),
 		padded:         true,
 		scale:          dev.SystemScaleForWindow(nil), // we don't need a window parameter on mobile,
 		touched:        make(map[int]mobile.Touchable),
@@ -222,6 +226,7 @@ func (c *canvas) sizeContent(size fyne.Size) {
 func (c *canvas) tapDown(pos fyne.Position, tapID int) {
 	c.lastTapDown[tapID] = time.Now()
 	c.lastTapDownPos[tapID] = pos
+	c.topAtTapDown[tapID] = c.Overlays().Top()
 	c.dragging = nil
 	c.draggingOuter = nil
 
@@ -360,6 +365,7 @@ func (c *canvas) tapUp(pos fyne.Position, tapID int,
 		c.dragging = nil
 		c.draggingOuter = nil
 		c.otherDirection = container.ScrollBoth
+		delete(c.topAtTapDown, tapID)
 		return
 	}
 
@@ -393,6 +399,15 @@ func (c *canvas) tapUp(pos fyne.Position, tapID int,
 		touchEv.AbsolutePosition = pos
 		wid.TouchUp(touchEv)
 		c.touched[tapID] = nil
+	}
+
+	// an overlay opened while the touch was down (a menu its hold opened)
+	// isn't tapped by its lift: a pop-up took that for a tap beside it, and
+	// went as the finger left the glass
+	began, known := c.topAtTapDown[tapID]
+	delete(c.topAtTapDown, tapID)
+	if top := c.Overlays().Top(); known && top != nil && top != began {
+		return
 	}
 
 	ev := &fyne.PointEvent{
