@@ -594,9 +594,20 @@ func (e *Entry) TappedSecondary(pe *fyne.PointEvent) {
 	}
 	entryPos := driver.AbsolutePositionForObject(super)
 	popUpPos := entryPos.Add(pe.Position)
+	if ShowEntryMenu != nil {
+		ShowEntryMenu(c, menuItems, popUpPos)
+		return
+	}
 	e.popUp = NewPopUpMenu(fyne.NewMenu("", menuItems...), c)
 	e.popUp.ShowAtPosition(popUpPos)
 }
+
+// ShowEntryMenu, when set, shows a text field's menu (its right click's,
+// on a phone or a tablet a long touch's) in place of the pop-up menu the
+// field makes: items are the commands it lists (Undo, Cut, Copy, Paste,
+// Select all…), to show at at in canvas c. An app that draws its own
+// menus shows the fields' as its others.
+var ShowEntryMenu func(c fyne.Canvas, items []*fyne.MenuItem, at fyne.Position)
 
 // TouchDown is called when this entry gets a touch down event on mobile device, we ensure we have focus.
 //
