@@ -2,6 +2,7 @@ package glfw
 
 import (
 	"runtime"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -20,11 +21,98 @@ type funcData struct {
 	done chan struct{} // Zero allocation signalling channel
 }
 
-// channel for queuing functions on the main thread
-var (
-	funcQueue        = async.NewUnboundedChan[funcData]()
-	running, drained atomic.Bool
-)
+var running, drained atomic.Bool
+
+// mainQueue is what is handed to the main goroutine to run (fyne.Do), in
+// the order handed over. The loop runs it as it comes between ticks and,
+// at each tick, what came meanwhile just before drawing, so that it shows
+// in that frame: a pen's samples taken in the events the tick polled
+// (Windows Ink's) were drawn a frame late. (Inbetween: it was a channel
+// the loop picked at random against the tick. Once frames ended after the
+// next tick was due, as a swap waiting for the screen's refresh makes
+// them, about one function ran a frame, and work handed over waited
+// hundreds of milliseconds behind frames.)
+type mainQueue struct {
+	mu     sync.Mutex
+	fns    []funcData
+	spare  []funcData // (the last run's, to fill next)
+	closed bool       // (the loop has stopped: run where handed over)
+	wake   chan struct{}
+}
+
+// queueBudget is how long the functions handed over can run at a tick
+// before the frame is drawn (and as they come, before the loop looks at
+// the tick again): the rest run after it.
+const queueBudget = 4 * time.Millisecond
+
+var mainQ = &mainQueue{wake: make(chan struct{}, 1)}
+
+// put hands fd over; false once the loop has stopped.
+func (q *mainQueue) put(fd funcData) bool {
+	q.mu.Lock()
+	if q.closed {
+		q.mu.Unlock()
+		return false
+	}
+	q.fns = append(q.fns, fd)
+	q.mu.Unlock()
+	select {
+	case q.wake <- struct{}{}:
+	default:
+	}
+	return true
+}
+
+// run runs what was handed over until now, for budget at most, what is
+// left after that handed back to run before what came since (main
+// goroutine). What the functions hand over runs next time.
+func (q *mainQueue) run(budget time.Duration) {
+	q.mu.Lock()
+	fns := q.fns
+	q.fns, q.spare = q.spare, nil
+	q.mu.Unlock()
+	start := time.Now()
+	for i := range fns {
+		fd := fns[i]
+		fns[i] = funcData{}
+		fd.f()
+		if fd.done != nil {
+			fd.done <- struct{}{}
+		}
+		if rest := fns[i+1:]; len(rest) > 0 && time.Since(start) > budget {
+			q.mu.Lock()
+			q.fns = append(append(make([]funcData, 0, len(rest)+len(q.fns)), rest...), q.fns...)
+			q.mu.Unlock()
+			clear(rest)
+			select {
+			case q.wake <- struct{}{}:
+			default:
+			}
+			return
+		}
+	}
+	q.mu.Lock()
+	if q.spare == nil {
+		q.spare = fns[:0]
+	}
+	q.mu.Unlock()
+}
+
+// close stops the queue as the loop stops: what is handed over from now on
+// runs where it is handed over, and whoever waits for a function still
+// queued stops waiting (it isn't run, as before).
+func (q *mainQueue) close() {
+	q.mu.Lock()
+	q.closed = true
+	fns := q.fns
+	q.fns = nil
+	q.mu.Unlock()
+	for _, fd := range fns {
+		if fd.done != nil {
+			fd.done <- struct{}{}
+		}
+	}
+}
 
 // Arrange that main.main runs on main thread.
 func init() {
@@ -50,10 +138,13 @@ func runOnMainWithWait(f func(), wait bool) {
 		done := common.DonePool.Get()
 		defer common.DonePool.Put(done)
 
-		funcQueue.In() <- funcData{f: f, done: done}
+		if !mainQ.put(funcData{f: f, done: done}) {
+			f()
+			return
+		}
 		<-done
-	} else {
-		funcQueue.In() <- funcData{f: f}
+	} else if !mainQ.put(funcData{f: f}) {
+		f()
 	}
 }
 
@@ -143,21 +234,12 @@ func (d *gLDriver) runGL() {
 				l.QueueEvent(f)
 			}
 
-			// as we are shutting down make sure we drain the pending funcQueue and close it out.
-			for len(funcQueue.Out()) > 0 {
-				f := <-funcQueue.Out()
-				if f.done != nil {
-					f.done <- struct{}{}
-				}
-			}
+			// as we are shutting down make sure we drain the pending queue and close it out.
 			drained.Store(true)
-			funcQueue.Close()
+			mainQ.close()
 			return
-		case f := <-funcQueue.Out():
-			f.f()
-			if f.done != nil {
-				f.done <- struct{}{}
-			}
+		case <-mainQ.wake:
+			mainQ.run(queueBudget)
 		case <-eventTick.C:
 			d.pollEvents()
 			for i := 0; i < len(d.windows); i++ {
@@ -192,6 +274,7 @@ func (d *gLDriver) runGL() {
 
 			d.animation.TickAnimations()
 			d.pace.Hook(time.Now())
+			mainQ.run(queueBudget) // (what the events polled and the hook handed over, and what came since the last: in this frame)
 			d.drawSingleFrame()
 			// (a screen plugged in, or another's rate: the pace again, now and then)
 			if time.Since(d.pace.Refreshed) > 2*time.Second {
