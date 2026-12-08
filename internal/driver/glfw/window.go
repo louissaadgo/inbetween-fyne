@@ -123,20 +123,39 @@ func (w *window) givenSize(askedW, askedH int) (int, int) {
 }
 
 // layoutAtGivenSize lays the canvas out at the size the system gave the
-// window when it gave another than askedW×askedH. (A size it gives later
-// is told as a resize, as ever.)
+// window when it gave another than askedW×askedH, or gave it while the
+// canvas stayed at the window's old size (keepCanvasAt: the window asked
+// to grow to its content). (A size it gives later is told as a resize, as
+// ever.)
 func (w *window) layoutAtGivenSize(askedW, askedH int) {
 	gw, gh := w.givenSize(askedW, askedH)
-	if gw == askedW && gh == askedH {
+	cs := w.computeCanvasSize(gw, gh)
+	if gw == askedW && gh == askedH && (w.fixedSize || w.canvas.Size() == cs) {
 		return
 	}
-	cs := w.computeCanvasSize(gw, gh)
 	if !w.fullScreen {
 		w.width = scale.ToScreenCoordinate(w.canvas, cs.Width)
 		w.height = scale.ToScreenCoordinate(w.canvas, cs.Height)
 	}
 	w.canvas.Resize(cs)
 	w.canvas.SetDirty()
+}
+
+// keepCanvasAt lays the canvas out at size again, the window's as it was
+// before the frame, when its content's least size grew past it and the
+// canvas was sized to the content (EnsureMinSize): drawn from the window's
+// bottom left and the pointer read from its top, the top was cut off and
+// every click landed that much above what it showed; full screen, where
+// the window isn't asked to grow, it stayed so. The window is asked to
+// grow (shouldExpand) and the canvas takes the size it is given
+// (layoutAtGivenSize), as the mobile driver lays content out at the
+// screen's size. A window of a fixed size grows with its canvas, as ever,
+// as does one not laid out yet (no size).
+func (w *window) keepCanvasAt(size fyne.Size) {
+	if w.fixedSize || size.IsZero() || w.canvas.Size() == size {
+		return
+	}
+	w.canvas.Resize(size)
 }
 
 func (w *window) FixedSize() bool {

@@ -308,8 +308,10 @@ func (d *gLDriver) destroyWindow(w *window, index int) {
 func (d *gLDriver) repaintWindow(w *window) bool {
 	canvas := w.canvas
 	freed := false
+	before := canvas.Size()
 	if canvas.EnsureMinSize() {
 		w.shouldExpand = true
+		w.keepCanvasAt(before) // (never bigger than the window: drawn from its bottom, clicks landed above)
 	}
 	freed = canvas.FreeDirtyTextures() > 0
 

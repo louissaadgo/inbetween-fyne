@@ -33,11 +33,12 @@ with one commit per change on top. Every Inbetween build uses this fork
 | Touches where they are (iOS) | An iPad's touches are taken where UIKit says they are: no longer moved 8 points up for a finger's pad (UIKit has made up for it already, and the Apple Pencil's tip is exact). What a touch began on was whatever was 8 points above it: a tap at the top of a panel went to what was over the panel, a finger on a thin handle to what was above the handle. Android keeps its offset. |
 | Simulated touches | `mobile.SimulateTouch(id, phase, pos)`: on a phone or a tablet a touch is handed to the driver as the system hands one, going wherever a finger's would (the object under it, its taps, drags, focus and keyboard). For an app's scripted checks on a device no one is at; nil on a computer. |
 | Text field menus | `widget.ShowEntryMenu`: when set, a text field's right click (a long touch on a tablet) hands its commands (Undo, Cut, Copy, Paste, Select all) and where to the app, which shows them as its own menus. Fyne's stock pop-up menu looked like another app's over Inbetween's, and on an iPad was taken for the canvas's menu showing through a panel. |
+| Content past the window | Content whose least size grows past the window (an app's panel dragged taller than the window has room for) leaves the canvas at the window's size, in the frame drawn and after: the window is asked to grow and the canvas takes the size the system gives it (`keepCanvasAt`, `layoutAtGivenSize`), as the mobile driver lays content out at the screen's size. Fyne sized the canvas to the content, drawn from the window's bottom left with the pointer read from its top: the top was cut off and every click landed that much above what it showed, for a frame where the window grew, for good in full screen, where it isn't asked to (Inbetween's timeline dragged up in full screen: a click on a layer picked the one rows above). A window of a fixed size grows with its canvas, as ever. `TestGlCanvas_MinSizeShrinkTriggersLayout` keeps its window's size up to date now: made without, the next frame shrank the window to its content and the canvas stayed bigger than it. |
 
 The touch IDs, UIScene and painter fixes are bugs any Fyne app on iOS hits,
 and keys by place, focus at a press, pop-up gone, layout at the window's
-size, texture parts, a pop-up opened by a held touch and work handed
-over any Fyne app anywhere: worth offering to Fyne as
+size, texture parts, a pop-up opened by a held touch, work handed over and
+content past the window any Fyne app anywhere: worth offering to Fyne as
 pull requests, after which they drop out of here.
 
 ## Moving to a new Fyne

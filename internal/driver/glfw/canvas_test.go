@@ -352,7 +352,7 @@ func TestGlCanvas_InsufficientSizeDoesntTriggerResizeIfSizeIsAlreadyMaxedOut(t *
 }
 
 func TestGlCanvas_MinSizeShrinkTriggersLayout(t *testing.T) {
-	w := createWindow("Test")
+	w := createWindowWithResizeCallback("Test") // (its size kept up with, as a window's is: one made without took the size Fyne had for it, none, at the next frame's fit and was laid out at it)
 	c := w.Canvas()
 	leftObj1 := canvas.NewRectangle(color.Black)
 	leftObj1.SetMinSize(fyne.NewSize(100, 50))

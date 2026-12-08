@@ -5,6 +5,7 @@ package glfw
 import (
 	"image/color"
 	"testing"
+	"time"
 
 	"github.com/go-gl/glfw/v3.4/glfw"
 	"github.com/stretchr/testify/assert"
@@ -87,4 +88,62 @@ func TestWindow_ShownAtTheSizeTheSystemMadeIt(t *testing.T) {
 	runOnMain(w.window.Hide)
 	cut = [2]int{200, 120}
 	assert.Equal(t, cut, shown(), "shown again")
+}
+
+// Content whose least size grows past the window (an app's panel dragged
+// taller than the window has room for) is laid out at the window's size in
+// the frame drawn, and stays so where the window can't grow: Fyne sized
+// the canvas to the content, drew it from the window's bottom left and
+// read the pointer from its top, so the top was cut off and every click
+// landed that much above what it showed; full screen, where the window
+// isn't asked to grow, it stayed so. A window that can grow still does.
+func TestWindow_ContentGrownPastTheWindowIsLaidOutAtItsSize(t *testing.T) {
+	w := createWindow("Test")
+	r := canvas.NewRectangle(color.White)
+	r.SetMinSize(fyne.NewSize(100, 100))
+	w.SetContent(r)
+	w.Resize(fyne.NewSize(200, 150))
+	runOnMain(w.window.Show)
+	repaintWindow(w)
+
+	var given [2]int
+	runOnMain(func() { given[0], given[1] = w.viewport.GetSize() })
+	was := windowSize
+	windowSize = func(*glfw.Window) (int, int) { return given[0], given[1] } // (the window can't grow: full screen, maximized, tiled)
+	t.Cleanup(func() {
+		windowSize = was
+		runOnMain(func() { w.window.fullScreen = false })
+	})
+	laidOut := func() (px [2]int) {
+		c := w.window.canvas
+		return [2]int{scale.ToScreenCoordinate(c, c.Size().Width), scale.ToScreenCoordinate(c, c.Size().Height)}
+	}
+	grown := func(min fyne.Size) (drawn [2]int) { // (its least size grown, and the frame after)
+		runOnMain(func() {
+			r.SetMinSize(min)
+			r.Refresh()
+			w.RunWithContext(func() { d.repaintWindow(w.window) })
+			drawn = laidOut()
+		})
+		return drawn
+	}
+
+	assert.Equal(t, given, grown(fyne.NewSize(400, 300)), "the frame drawn as the content outgrew the window")
+
+	runOnMain(func() { w.window.fullScreen = true })
+	assert.Equal(t, given, grown(fyne.NewSize(500, 400)), "full screen: the frame drawn")
+	time.Sleep(150 * time.Millisecond) // (the loop's ticks)
+	var after [2]int
+	runOnMain(func() { after = laidOut() })
+	assert.Equal(t, given, after, "full screen: frames after")
+
+	runOnMain(func() {
+		w.window.fullScreen = false
+		windowSize = was // (the system gives the size asked)
+		r.SetMinSize(fyne.NewSize(450, 350))
+		r.Refresh()
+	})
+	var fits fyne.Size // (the content and the window's padding)
+	runOnMain(func() { fits = w.window.canvas.MinSize() })
+	waitForCanvasSize(t, w, fits, false)
 }
