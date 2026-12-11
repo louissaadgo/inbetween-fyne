@@ -89,6 +89,7 @@ type window struct {
 	master                          bool
 	fullScreen, fullScreenSecondary bool
 	centered, visible, onTop        bool
+	covering, coverClipped          bool // full screen as a window covering its screen (fullscreen_cover.go)
 
 	mousePosUpdateProcessed    bool
 	newMousePosX, newMousePosY float64
@@ -842,6 +843,9 @@ func (w *window) RescaleContext() {
 	w.fitContent()
 
 	if w.fullScreen {
+		if w.covering { // (Windows moved and sized it for its new scale as for any window)
+			w.cover(w.getMonitorForWindow())
+		}
 		w.width, w.height = w.viewport.GetSize()
 		scaledFull := fyne.NewSize(
 			scale.ToFyneCoordinate(w.canvas, w.width),

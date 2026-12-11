@@ -28,12 +28,21 @@ func (w *window) doApplyFullScreen(monitor *monitor, full bool) {
 		if mode == nil { // monitor was disconnected
 			return
 		}
+		if coverFullScreen { // (Windows: fullscreen_cover.go)
+			w.cover(monitor)
+			return
+		}
 		w.viewport.SetMonitor(monitor, 0, 0, mode.Width, mode.Height, mode.RefreshRate)
 	} else {
 		if w.width == 0 && w.height == 0 { // if we were fullscreen on creation...
 			s := internal.MaxSizes(w.canvas.Size(), w.canvas.MinSize())
 			w.width, w.height = w.screenSize(s)
 		}
+		covered := w.covering
+		w.uncover()
 		w.viewport.SetMonitor(nil, w.xpos, w.ypos, w.width, w.height, 0)
+		if covered {
+			w.layoutAtGivenSize(w.width, w.height)
+		}
 	}
 }
