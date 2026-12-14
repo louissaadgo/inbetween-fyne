@@ -166,6 +166,10 @@ func (w *window) detectScale() float32 {
 // windowSize is the window's size on the screen.
 var windowSize = func(v *glfw.Window) (int, int) { return v.GetSize() }
 
+// askSize asks the system for the window at width×height, as it grows to
+// its content (tests count the asks).
+var askSize = func(v *glfw.Window, width, height int) { v.SetSize(width, height) }
+
 func (w *window) moved(_ *glfw.Window, x, y int) {
 	runOnMain(func() {
 		w.processMoved(x, y)

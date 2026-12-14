@@ -266,7 +266,13 @@ func (d *gLDriver) runGL() {
 					view := w.viewport
 
 					if shouldExpand && runtime.GOOS != "js" {
-						view.SetSize(w.shouldWidth, w.shouldHeight)
+						// (only a size the window hasn't: the content's least
+						// size changed, still within it, asked a maximized
+						// window for its own size, which a window manager took
+						// for the size it goes back to when restored)
+						if cw, ch := windowSize(view); cw != w.shouldWidth || ch != w.shouldHeight {
+							askSize(view, w.shouldWidth, w.shouldHeight)
+						}
 						w.layoutAtGivenSize(w.shouldWidth, w.shouldHeight)
 					}
 				}

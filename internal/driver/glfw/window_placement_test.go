@@ -203,3 +203,49 @@ func TestWindow_PlacementIsWhereItGoesBackTo(t *testing.T) {
 	assert.Equal(t, want, placeSettled(w, want), "placed again")
 	assert.Equal(t, desktop.Placement{X: 20, Y: 25, Width: 440, Height: 320, Placed: true}, placed())
 }
+
+// The content's least size changed, still within the window: the window
+// isn't asked for the size it has (a window manager took that, asked of a
+// maximized window, for the size it goes back to when restored). Grown
+// past it, the window is asked to grow, as ever.
+func TestWindow_NeverAskedTheSizeItHas(t *testing.T) {
+	w := newPlacedWindow(t, "Asked")
+	var r *canvas.Rectangle
+	runOnMain(func() {
+		r = w.canvas.Content().(*canvas.Rectangle)
+		w.Show()
+	})
+	var sz [2]int
+	runOnMain(func() {
+		sw, sh := w.screenSize(fyne.NewSize(400, 300))
+		sz = [2]int{sw, sh}
+	})
+	placeSettled(w, placeState{image.Rect(0, 0, sz[0], sz[1]), sz})
+
+	var asks [][2]int
+	was := askSize
+	askSize = func(v *glfw.Window, width, height int) {
+		asks = append(asks, [2]int{width, height})
+		was(v, width, height)
+	}
+	t.Cleanup(func() { askSize = was })
+
+	runOnMain(func() {
+		r.SetMinSize(fyne.NewSize(150, 120))
+		r.Refresh()
+		w.RunWithContext(func() { d.repaintWindow(w) }) // (a frame: its least size looked at)
+	})
+	time.Sleep(200 * time.Millisecond) // (the loop's ticks)
+	var n int
+	runOnMain(func() { n = len(asks) })
+	assert.Zero(t, n, "least size changed within the window: asked %v", asks)
+
+	runOnMain(func() {
+		r.SetMinSize(fyne.NewSize(600, 450))
+		r.Refresh()
+		w.RunWithContext(func() { d.repaintWindow(w) }) // (a frame: its least size looked at)
+	})
+	time.Sleep(200 * time.Millisecond)
+	runOnMain(func() { n = len(asks) })
+	assert.NotZero(t, n, "grown past the window: never asked to grow")
+}
