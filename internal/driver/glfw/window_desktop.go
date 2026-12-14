@@ -118,6 +118,11 @@ type window struct {
 	shouldWidth, shouldHeight       int
 	shouldExpand                    bool
 
+	askedPlace *desktop.Placement // placed as asked before it was made, as it shows (window_placement.go)
+	normal     desktop.Placement  // where it is when neither maximized, full screen nor minimized
+	normalKept bool               // (normal known)
+	maxKept    bool               // maximized when last neither minimized nor full screen
+
 	pending []func()
 
 	lastWalkedTime   time.Time
@@ -401,10 +406,12 @@ var windowSize = func(v *glfw.Window) (int, int) { return v.GetSize() }
 
 func (w *window) moved(_ *glfw.Window, x, y int) {
 	w.processMoved(x, y)
+	w.keepNormal()
 }
 
 func (w *window) resized(_ *glfw.Window, width, height int) {
 	w.processResized(width, height)
+	w.keepNormal()
 }
 
 func (w *window) scaled(_ *glfw.Window, x float32, y float32) {

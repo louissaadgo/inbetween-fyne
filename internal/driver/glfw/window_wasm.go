@@ -127,6 +127,10 @@ func (w *window) SetMaster() {
 	// FIXME: there could really only be one window
 }
 
+// placeBeforeShow does nothing: a page's window isn't placed
+// (window_placement.go).
+func (w *window) placeBeforeShow() {}
+
 func (w *window) fitContent() {
 	w.shouldWidth, w.shouldHeight = w.requestedWidth, w.requestedHeight
 }

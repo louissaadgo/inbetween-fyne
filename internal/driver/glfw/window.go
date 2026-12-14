@@ -243,6 +243,7 @@ func (w *window) Show() {
 		if !build.IsWayland && w.centered {
 			w.doCenterOnScreen() // lastly center if that was requested
 		}
+		w.placeBeforeShow() // (as SetPlacement asked: maximized already as it shows)
 		view.Show()
 
 		// save coordinates
