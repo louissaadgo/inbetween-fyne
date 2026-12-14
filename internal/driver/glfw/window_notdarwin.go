@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"fyne.io/fyne/v2/internal"
+	"fyne.io/fyne/v2/internal/build"
 )
 
 const desktopDefaultDoubleTapDelay = 300 * time.Millisecond
@@ -37,6 +38,15 @@ func (w *window) doApplyFullScreen(monitor *monitor, full bool) {
 		if w.width == 0 && w.height == 0 { // if we were fullscreen on creation...
 			s := internal.MaxSizes(w.canvas.Size(), w.canvas.MinSize())
 			w.width, w.height = w.screenSize(s)
+		}
+		if w.normalKept && w.normal.Width > 0 && w.normal.Height > 0 {
+			// (where it goes back to when restored: maximized before, it
+			// came back its maximized size, un-maximized, and restored
+			// after an app maximized it again it stayed that size)
+			if !build.IsWayland {
+				w.xpos, w.ypos = w.normal.X, w.normal.Y
+			}
+			w.width, w.height = w.normal.Width, w.normal.Height
 		}
 		covered := w.covering
 		w.uncover()
